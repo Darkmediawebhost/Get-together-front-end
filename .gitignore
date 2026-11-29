@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.env
+uploads/
+storage/
+test-output/
+coverage/
+*.log
+.DS_Store
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# backend
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/uploads/
+backend/storage/
+backend/test-output/
+backend/coverage/
