@@ -123,6 +123,13 @@ export class ApiError extends Error {
   }
 }
 
+const apiBase = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+
+function apiPath(path: string): string {
+  if (!apiBase || /^https?:\/\//i.test(path)) return path;
+  return `${apiBase}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 async function parseBody(response: Response): Promise<{ success?: boolean; data?: unknown; error?: { code?: string; message?: string; details?: unknown } } | null> {
   const type = response.headers.get('content-type') ?? '';
   if (!type.includes('application/json')) return null;
@@ -130,7 +137,7 @@ async function parseBody(response: Response): Promise<{ success?: boolean; data?
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, { credentials: 'include', ...init });
+  const response = await fetch(apiPath(path), { credentials: 'include', ...init });
   const body = await parseBody(response);
   if (!response.ok || body?.success === false) {
     throw new ApiError(
@@ -152,7 +159,7 @@ export function jsonRequest(method: string, body: unknown): RequestInit {
 }
 
 export async function fetchFile(path: string): Promise<Blob> {
-  const response = await fetch(path, { credentials: 'include' });
+  const response = await fetch(apiPath(path), { credentials: 'include' });
   const type = response.headers.get('content-type') ?? '';
   if (!response.ok || type.includes('application/json')) {
     const body = await parseBody(response);
