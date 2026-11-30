@@ -889,38 +889,36 @@ function GuestMark({ name, photoUrl }: { name: string; photoUrl?: string }) {
   const src = sameOriginPhoto(photoUrl);
   const [plain, setPlain] = useState(!src);
   useEffect(() => { setPlain(!src); }, [src]);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'G';
   return (
     <div className="id-photo">
-      {src && !plain ? (
-        <img
-          src={src}
-          alt=""
-          onLoad={(event) => {
-            const img = event.currentTarget;
-            const canvas = document.createElement('canvas');
-            canvas.width = 8;
-            canvas.height = 8;
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-            if (!context) return;
-            try {
-              context.drawImage(img, 0, 0, 8, 8);
-              const pixels = context.getImageData(0, 0, 8, 8).data;
-              const base = pixels[0] + pixels[1] + pixels[2];
-              let varied = false;
-              for (let i = 4; i < pixels.length; i += 4) {
-                if (Math.abs(pixels[i] + pixels[i + 1] + pixels[i + 2] - base) > 28) {
-                  varied = true;
-                  break;
-                }
+      <img
+        src={src && !plain ? src : '/logo.jpg'}
+        alt={name}
+        onLoad={(event) => {
+          if (!src || event.currentTarget.getAttribute('src') === '/logo.jpg') return;
+          const img = event.currentTarget;
+          const canvas = document.createElement('canvas');
+          canvas.width = 8;
+          canvas.height = 8;
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          if (!context) return;
+          try {
+            context.drawImage(img, 0, 0, 8, 8);
+            const pixels = context.getImageData(0, 0, 8, 8).data;
+            const base = pixels[0] + pixels[1] + pixels[2];
+            let varied = false;
+            for (let i = 4; i < pixels.length; i += 4) {
+              if (Math.abs(pixels[i] + pixels[i + 1] + pixels[i + 2] - base) > 28) {
+                varied = true;
+                break;
               }
-              if (!varied) setPlain(true);
-            } catch {
-              setPlain(false);
             }
-          }}
-        />
-      ) : <span className="id-initials">{initials}</span>}
+            if (!varied) setPlain(true);
+          } catch {
+            setPlain(false);
+          }
+        }}
+      />
     </div>
   );
 }
