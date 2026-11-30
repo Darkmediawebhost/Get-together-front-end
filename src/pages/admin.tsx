@@ -13,11 +13,9 @@ import {
   Menu,
   Printer,
 } from 'lucide-react';
+import { renderBadgePdf } from '../badge-sheet';
 import {
   AdminProfile,
-  ApiError,
-  BadgeJob,
-  BadgeLayout,
   EventInfo,
   Participant,
   ParticipantPage,
@@ -26,7 +24,6 @@ import {
   api,
   downloadFile,
   errorText,
-  fetchFile,
   printBlob,
   saveBlob,
   formatWhen,
@@ -388,18 +385,16 @@ function PersonList({ people, empty = 'No registrations yet.' }: { people: Parti
   );
 }
 
-async function printOne(person: Participant, force = false, layout: BadgeLayout = 'native', mode: 'download' | 'print' = 'download') {
-  const query = new URLSearchParams({ layout, ...(force ? { force: 'true' } : {}) });
-  try {
-    const blob = await fetchFile(`/api/admin/badges/${person.id}/pdf?${query}`);
-    if (mode === 'print') printBlob(blob);
-    else saveBlob(blob, `badge-${person.registrationId}.pdf`);
-  } catch (err) {
-    if (err instanceof ApiError && err.code === 'REPRINT_CONFIRMATION_REQUIRED') {
-      if (window.confirm('This badge was already generated. Reprint it?')) return printOne(person, true, layout, mode);
-      return;
+async function printOne(person: Participant, mode: 'download' | 'print' = 'download') {
+  const blob = await renderBadgePdf([person]);
+  if (mode === 'print') printBlob(blob);
+  else saveBlob(blob, `badge-${person.registrationId}.pdf`);
+  if (!person.badgeGenerated) {
+    try {
+      await api(`/api/admin/participants/${person.id}`, jsonRequest('PATCH', { badgeGenerated: true }));
+    } catch {
+      /* The badge file is already saved. */
     }
-    throw err;
   }
 }
 
@@ -703,8 +698,6 @@ export function BadgesPage() {
   const state = useParticipants(urlQuery);
   const [selected, setSelected] = useState<string[]>([]);
   const [previewId, setPreviewId] = useState('');
-  const [layout, setLayout] = useState<BadgeLayout>('native');
-  const [progress, setProgress] = useState<BadgeJob | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -716,68 +709,26 @@ export function BadgesPage() {
   const people = state.page?.items ?? [];
   const focus = people.find((person) => person.id === previewId) ?? people.find((person) => selected.includes(person.id)) ?? people[0];
 
-  async function bulk(mode: 'download' | 'print', force = false, layoutOverride?: BadgeLayout) {
+  async function outputSheet(guests: Participant[], mode: 'download' | 'print') {
+    if (busy || !guests.length) return;
+    setBusy(true);
     state.setError('');
-    const sheet = layoutOverride ?? layout;
     try {
-      const job = await api<BadgeJob>('/api/admin/badges/jobs', jsonRequest('POST', { participantIds: selected, layout: sheet, force }));
-      setProgress(job);
-      let current = job;
-      for (let attempt = 0; attempt < 30 && !['completed', 'failed'].includes(current.status); attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        current = await api<BadgeJob>(`/api/admin/badges/jobs/${job.id}`);
-        setProgress(current);
-      }
-      if (current.status !== 'completed') {
-        state.setError(current.error || 'The badge PDF is not ready yet.');
-        return;
-      }
-      const blob = await fetchFile(`/api/admin/badges/jobs/${job.id}/download`);
+      const blob = await renderBadgePdf(guests);
       if (mode === 'print') {
         printBlob(blob);
-        state.setNotice('Print dialog opened for the selected badges.');
+        state.setNotice(guests.length === 1 ? `Print dialog opened for ${guests[0]?.fullName}.` : `Print dialog opened for ${guests.length} badges.`);
       } else {
-        saveBlob(blob, `badges-${job.id}.pdf`);
-        state.setNotice('Badge PDF downloaded.');
+        const file = guests.length === 1 ? `badge-${guests[0]?.registrationId}.pdf` : 'badges.pdf';
+        saveBlob(blob, file);
+        state.setNotice(guests.length === 1 ? `Badge PDF saved for ${guests[0]?.fullName}.` : `${guests.length} badges saved.`);
+      }
+      try {
+        await Promise.all(guests.filter((person) => !person.badgeGenerated).map((person) => api(`/api/admin/participants/${person.id}`, jsonRequest('PATCH', { badgeGenerated: true }))));
+      } catch {
+        /* The badge file is already saved. */
       }
       setSelected([]);
-      await state.load();
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'REPRINT_CONFIRMATION_REQUIRED') {
-        if (window.confirm('Some badges were already generated. Reprint them?')) await bulk(mode, true, layoutOverride);
-        return;
-      }
-      state.setError(errorText(err));
-    }
-  }
-
-  async function outputSelected(mode: 'download' | 'print') {
-    if (busy || !selected.length) return;
-    setBusy(true);
-    try {
-      await bulk(mode, false, mode === 'print' ? 'a4-1' : undefined);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function outputPreview(mode: 'download' | 'print') {
-    if (busy) return;
-    if (selected.length) {
-      setBusy(true);
-      try {
-        await bulk(mode, false, 'a4-1');
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-    if (!focus) return;
-    setBusy(true);
-    state.setError('');
-    try {
-      await printOne(focus, false, 'a4-1', mode);
-      state.setNotice(mode === 'print' ? `Print dialog opened for ${focus.fullName}.` : `Badge PDF saved for ${focus.fullName}.`);
       await state.load();
     } catch (err) {
       state.setError(errorText(err));
@@ -836,19 +787,9 @@ export function BadgesPage() {
             ))}
           </ul>
           <div className="badge-toolbar">
-            <label>
-              <span>Print layout</span>
-              <select value={layout} onChange={(event) => setLayout(event.target.value as BadgeLayout)} aria-label="Print layout">
-                <option value="native">One badge per page</option>
-                <option value="a4-1">A4, one badge</option>
-                <option value="a4-4">A4, four badges</option>
-                <option value="a4-6">A4, six badges</option>
-              </select>
-            </label>
-            <button className="btn" type="button" disabled={busy || !selected.length} onClick={() => outputSelected('download')}><Download size={16} aria-hidden="true" /> PDF ({selected.length})</button>
-            <button className="btn ghost" type="button" disabled={busy || !selected.length} onClick={() => outputSelected('print')}><Printer size={16} aria-hidden="true" /> Print ({selected.length})</button>
+            <button className="btn" type="button" disabled={busy || !selected.length} onClick={() => outputSheet(people.filter((person) => selected.includes(person.id)), 'download')}><Download size={16} aria-hidden="true" /> PDF ({selected.length})</button>
+            <button className="btn ghost" type="button" disabled={busy || !selected.length} onClick={() => outputSheet(people.filter((person) => selected.includes(person.id)), 'print')}><Printer size={16} aria-hidden="true" /> Print ({selected.length})</button>
           </div>
-          {progress ? <p className="quiet">{progress.status} · {progress.processed} of {progress.total}</p> : null}
         </section>
         <section className="panel badge-preview">
           <header><h2>Badge preview</h2></header>
@@ -863,8 +804,8 @@ export function BadgesPage() {
           </article>
           {focus ? (
             <div className="badge-actions">
-              <button className="btn" type="button" disabled={busy} onClick={() => outputPreview('download')}><Download size={16} aria-hidden="true" /> {selected.length ? `Download PDF (${selected.length})` : 'Download PDF'}</button>
-              <button className="btn ghost" type="button" disabled={busy} onClick={() => outputPreview('print')}><Printer size={16} aria-hidden="true" /> {selected.length ? `Print (${selected.length})` : 'Print'}</button>
+              <button className="btn" type="button" disabled={busy} onClick={() => outputSheet(selected.length ? people.filter((person) => selected.includes(person.id)) : focus ? [focus] : [], 'download')}><Download size={16} aria-hidden="true" /> {selected.length ? `Download PDF (${selected.length})` : 'Download PDF'}</button>
+              <button className="btn ghost" type="button" disabled={busy} onClick={() => outputSheet(selected.length ? people.filter((person) => selected.includes(person.id)) : focus ? [focus] : [], 'print')}><Printer size={16} aria-hidden="true" /> {selected.length ? `Print (${selected.length})` : 'Print'}</button>
             </div>
           ) : (
             <p className="quiet">Choose a guest to fill this card.</p>
