@@ -321,35 +321,43 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
 }
 .id-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .id-guest {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  margin: 0;
+  padding: 0;
+}
+.id-photo {
+  position: absolute;
+  z-index: 2;
+  top: 56%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42%;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 3px solid #F9EB44;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+.id-photo img {
+  display: block;
   width: 100%;
-  margin-bottom: 7%;
-  padding: 0 18%;
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
 }
 @keyframes badge-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.id-photo {
-  width: 48%;
-  aspect-ratio: 1;
-  border-radius: 0.45rem;
-  overflow: hidden;
-  background: white;
-  border: 3px solid #F9EB44;
-  display: grid;
-  place-items: center;
-  color: #8aa094;
-  font-size: 0.72rem;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
-}
-.id-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center center; }
 .id-name {
-  margin: 0.15rem 0 0;
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 10%;
+  margin: 0;
   max-width: 100%;
   color: white;
   font-size: 1.02rem;
@@ -363,6 +371,10 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
 }
 .id-place {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 5.5%;
   margin: 0;
   max-width: 100%;
   color: #F9EB44;
