@@ -301,8 +301,13 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
   .badge-people em { grid-column: 2; justify-self: start; }
 }
 .id-badge {
+  /* Keep in step with paintBadge in backend/src/services/badge-pdf.service.ts */
+  --photo-top: 56%;
+  --photo-size: 38%;
+  --name-bottom: 8%;
+  --place-bottom: 4%;
   width: min(100%, 280px);
-  aspect-ratio: 733 / 1024;
+  aspect-ratio: 90 / 120;
   margin: 0 auto 0.8rem;
   position: relative;
   overflow: hidden;
@@ -319,7 +324,7 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
   font-family: "Poppins", "Segoe UI", sans-serif;
   animation: badge-in 0.45s ease;
 }
-.id-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.id-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .id-guest {
   position: absolute;
   inset: 0;
@@ -330,16 +335,17 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
 .id-photo {
   position: absolute;
   z-index: 2;
-  top: 56%;
+  top: var(--photo-top);
   left: 50%;
   transform: translateX(-50%);
-  width: 42%;
+  width: var(--photo-size);
   aspect-ratio: 1 / 1;
-  border-radius: 0;
+  box-sizing: border-box;
+  border-radius: 14%;
   overflow: hidden;
   background: #fff;
   border: 3px solid #F9EB44;
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 .id-photo img {
   display: block;
@@ -347,6 +353,7 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
   height: 100%;
   object-fit: cover;
   object-position: center center;
+  background: #fff;
 }
 @keyframes badge-in {
   from { opacity: 0; transform: translateY(8px); }
@@ -354,37 +361,40 @@ th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line
 }
 .id-name {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 10%;
+  left: 8%;
+  right: 8%;
+  bottom: var(--name-bottom);
   margin: 0;
   max-width: 100%;
   color: white;
-  font-size: 1.02rem;
+  font-size: 1.08rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.01em;
   text-transform: capitalize;
-  line-height: 1.1;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
+.id-name.is-long { font-size: 0.88rem; letter-spacing: 0; }
 .id-place {
   position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 5.5%;
+  left: 8%;
+  right: 8%;
+  bottom: var(--place-bottom);
   margin: 0;
   max-width: 100%;
   color: #F9EB44;
-  font-size: 0.78rem;
-  font-weight: 650;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: capitalize;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .scan-box video { width: 100%; max-height: 240px; background: #111; border-radius: 0.8rem; object-fit: cover; }
 .arrival { display: grid; grid-template-columns: auto 1fr; gap: 1rem; background: white; border: 1px solid var(--line); border-radius: 1.2rem; padding: 1rem; }

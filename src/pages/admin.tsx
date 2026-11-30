@@ -856,7 +856,8 @@ export function BadgesPage() {
             <img className="id-art" src="/mohabbath-badge.jpg" alt="" />
             <div className="id-guest">
               <GuestMark key={focus?.id ?? 'empty'} name={focus?.fullName || 'Guest'} photoUrl={focus?.photoUrl} />
-              <p className="id-name" style={{ fontSize: (focus?.fullName.length ?? 0) > 18 ? '0.82rem' : '1.02rem' }}>{focus?.fullName || 'Guest name'}</p>
+              <p className={`id-name${(focus?.fullName.length ?? 0) > 22 ? ' is-long' : ''}`}>{focus?.fullName || 'Guest name'}</p>
+             
               <p className="id-place">{focus?.location || 'Location'}</p>
             </div>
           </article>
