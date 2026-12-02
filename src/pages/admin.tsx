@@ -398,7 +398,7 @@ async function printOne(person: Participant, mode: 'download' | 'print' = 'downl
   }
 }
 
-export function useParticipants(initialQuery = '', initialStatus = '', initialPrinted = '') {
+export function useParticipants(initialQuery = '', initialStatus = '', initialPrinted = '', pageSize = 20) {
   const [q, setQ] = useState(initialQuery);
   const [status, setStatus] = useState(initialStatus);
   const [printed, setPrinted] = useState(initialPrinted);
@@ -414,7 +414,7 @@ export function useParticipants(initialQuery = '', initialStatus = '', initialPr
     setLoading(true);
     const term = (overrides?.q ?? q).trim();
     const printedValue = overrides?.printed ?? printed;
-    const params = new URLSearchParams({ page: String(nextPage), limit: '20' });
+    const params = new URLSearchParams({ page: String(nextPage), limit: String(pageSize) });
     if (term) params.set('q', term);
     if (status) params.set('status', status);
     if (printedValue) params.set('printed', printedValue);
@@ -695,7 +695,7 @@ function EditDialog({ person, onClose, onSaved }: { person: Participant; onClose
 export function BadgesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') ?? '';
-  const state = useParticipants(urlQuery);
+  const state = useParticipants(urlQuery, '', '', 100);
   const [selected, setSelected] = useState<string[]>([]);
   const [previewId, setPreviewId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -744,7 +744,7 @@ export function BadgesPage() {
         <section className="panel badge-list">
           <header>
             <h2>Guests</h2>
-            <span>{people.length ? `${selected.length} selected` : ''}</span>
+            <span>{state.page ? `${state.page.total} guests` : ''}{selected.length ? ` · ${selected.length} selected` : ''}</span>
           </header>
           <form className="filters badge-search" onSubmit={(event) => {
             event.preventDefault();
@@ -786,6 +786,13 @@ export function BadgesPage() {
               </li>
             ))}
           </ul>
+          {state.page && state.page.totalPages > 1 ? (
+            <div className="hero-actions">
+              <button className="btn ghost" type="button" disabled={state.currentPage <= 1} onClick={() => state.load(state.currentPage - 1)}>Previous</button>
+              <span>Page {state.page.page} of {state.page.totalPages}</span>
+              <button className="btn ghost" type="button" disabled={state.currentPage >= state.page.totalPages} onClick={() => state.load(state.currentPage + 1)}>Next</button>
+            </div>
+          ) : null}
           <div className="badge-toolbar">
             <button className="btn" type="button" disabled={busy || !selected.length} onClick={() => outputSheet(people.filter((person) => selected.includes(person.id)), 'download')}><Download size={16} aria-hidden="true" /> PDF ({selected.length})</button>
             <button className="btn ghost" type="button" disabled={busy || !selected.length} onClick={() => outputSheet(people.filter((person) => selected.includes(person.id)), 'print')}><Printer size={16} aria-hidden="true" /> Print ({selected.length})</button>
